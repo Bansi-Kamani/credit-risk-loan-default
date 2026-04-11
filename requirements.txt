@@ -2,7 +2,6 @@ streamlit
 pandas
 numpy==1.26.4
 xgboost
-shap==0.43.0
 matplotlib
 scikit-learn
 joblib
