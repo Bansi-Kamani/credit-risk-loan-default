@@ -3,10 +3,10 @@ import pandas as pd
 import numpy as np
 import joblib
 import shap
+from streamlit_shap import st_shap
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import Patch
 
 st.set_page_config(
     page_title="Credit Risk Dashboard",
@@ -174,49 +174,28 @@ if st.sidebar.button("Assess Default Risk"):
     )
 
     try:
-        # use pre-built explainer - avoids utf-8 error
-        shap_values = explainer.shap_values(input_data)
+        # get shap values using pre-built explainer
+        shap_values = explainer(input_data)
 
-        # handle both old and new shap output formats
+        # rename features to human readable labels
+        input_display = input_data.rename(
+            columns=feature_labels
+        )
+
+        # waterfall plot — shows individual applicant decision
+        st_shap(
+            shap.plots.waterfall(shap_values[0]),
+            height=400
+        )
+
+        # factor breakdown table
+        st.subheader("Factor Breakdown")
+
         if hasattr(shap_values, 'values'):
             sv = shap_values.values[0]
         else:
             sv = shap_values[0]
 
-        importance_df = pd.DataFrame({
-            "Feature": [feature_labels.get(f, f) for f in features],
-            "SHAP Value": np.abs(sv),
-            "Direction": [
-                "Increases Risk" if v > 0 else "Reduces Risk"
-                for v in sv
-            ]
-        }).sort_values("SHAP Value", ascending=True).tail(10)
-
-        colors = [
-            "#ff4444" if d == "Increases Risk" else "#44aa44"
-            for d in importance_df["Direction"]
-        ]
-
-        fig, ax = plt.subplots(figsize=(10, 6))
-        ax.barh(
-            importance_df["Feature"],
-            importance_df["SHAP Value"],
-            color=colors
-        )
-        ax.set_xlabel("Impact on Default Risk (|SHAP Value|)")
-        ax.set_title("Key Factors Driving This Decision")
-
-        legend_elements = [
-            Patch(facecolor="#ff4444", label="Increases Risk"),
-            Patch(facecolor="#44aa44", label="Reduces Risk")
-        ]
-        ax.legend(handles=legend_elements, loc="lower right")
-
-        plt.tight_layout()
-        st.pyplot(fig)
-        plt.close(fig)
-
-        st.subheader("Factor Breakdown")
         shap_df = pd.DataFrame({
             "Factor": [feature_labels.get(f, f) for f in features],
             "Impact on Risk": np.round(sv, 3),
