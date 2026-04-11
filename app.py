@@ -139,24 +139,38 @@ if st.sidebar.button("Assess Default Risk"):
         "The chart below shows which factors most influenced "
         "the risk assessment for this applicant."
     )
-
-    try:
+    
+    try:        
         explainer = shap.TreeExplainer(model)
         shap_values = explainer.shap_values(input_data)
+    
+        # use bar chart of shap values manually
+        # avoids utf-8 encoding issue with shap plots
+        shap_series = pd.Series(
+            np.abs(shap_values[0]),
+            index=features
+        ).sort_values(ascending=True).tail(10)
 
         fig, ax = plt.subplots(figsize=(10, 6))
-        shap.summary_plot(
-            shap_values,
-            input_data,
-            plot_type="bar",
-            show=False
+        colors = [
+            'red' if v > 0 else 'blue' 
+            for v in shap_values[0][
+                [features.index(f) for f in shap_series.index]
+            ]
+        ]
+        shap_series.plot(
+            kind='barh',
+            ax=ax,
+            color=colors
         )
+        ax.set_xlabel('Mean |SHAP Value|')
+        ax.set_title('Feature Importance for This Applicant')
         plt.tight_layout()
         st.pyplot(fig)
         plt.close(fig)
 
     except Exception as e:
-        st.warning(f"SHAP plot could not be generated: {str(e)}")
+        st.warning(f"SHAP plot could not be generated: {str(e)}")    
 
     st.subheader("Factor Breakdown")
 
