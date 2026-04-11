@@ -1,7 +1,7 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-import pickle
+import joblib
 import shap
 import matplotlib
 matplotlib.use("Agg")
@@ -16,8 +16,7 @@ st.set_page_config(
 
 @st.cache_resource
 def load_model():
-    with open("credit_risk_model.pkl", "rb") as f:
-        return pickle.load(f)
+    return joblib.load("credit_risk_model.joblib")
 
 components = load_model()
 model = components["model"]
@@ -157,8 +156,6 @@ if st.sidebar.button("Assess Default Risk"):
         explainer = shap.TreeExplainer(model)
         shap_values = explainer.shap_values(input_data)
 
-        # manual bar chart - avoids utf-8 encoding issue
-        # with shap.summary_plot
         feature_importance = pd.DataFrame({
             "Feature": [feature_labels.get(f, f) for f in features],
             "SHAP Value": np.abs(shap_values[0]),
@@ -192,7 +189,6 @@ if st.sidebar.button("Assess Default Risk"):
         st.pyplot(fig)
         plt.close(fig)
 
-        # factor breakdown table
         st.subheader("Factor Breakdown")
         shap_df = pd.DataFrame({
             "Factor": [feature_labels.get(f, f) for f in features],
