@@ -1,0 +1,8 @@
+streamlit
+pandas
+numpy
+xgboost
+shap==0.43.0
+matplotlib
+scikit-learn
+lightgbm
