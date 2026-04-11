@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import joblib
+import shap
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -145,46 +146,72 @@ if st.sidebar.button("Assess Default Risk"):
             "Application looks favourable."
         )
 
-    # feature importance from xgboost directly
-    # no shap needed - avoids utf-8 encoding issues
     st.subheader("What Drove This Decision?")
     st.markdown(
         "The chart below shows which factors most influenced "
         "the risk assessment for this applicant."
     )
 
-    # get feature importances from model
-    importances = model.feature_importances_
+    try:
+        explainer = shap.TreeExplainer(model)
+        shap_values = explainer.shap_values(input_data)
 
-    # multiply by input values to get applicant specific impact
-    input_values = input_data.values[0]
-    impact = importances * np.abs(input_values)
+        # handle both old and new shap output formats
+        if hasattr(shap_values, 'values'):
+            sv = shap_values.values[0]
+        else:
+            sv = shap_values[0]
 
-    importance_df = pd.DataFrame({
-        "Feature": [feature_labels.get(f, f) for f in features],
-        "Importance": impact
-    }).sort_values("Importance", ascending=True).tail(10)
+        importance_df = pd.DataFrame({
+            "Feature": [feature_labels.get(f, f) for f in features],
+            "SHAP Value": np.abs(sv),
+            "Direction": [
+                "Increases Risk" if v > 0 else "Reduces Risk"
+                for v in sv
+            ]
+        }).sort_values("SHAP Value", ascending=True).tail(10)
 
-    fig, ax = plt.subplots(figsize=(10, 6))
-    ax.barh(
-        importance_df["Feature"],
-        importance_df["Importance"],
-        color="#1F3A5F"
-    )
-    ax.set_xlabel("Feature Impact")
-    ax.set_title("Key Factors Influencing This Assessment")
-    plt.tight_layout()
-    st.pyplot(fig)
-    plt.close(fig)
+        colors = [
+            "#ff4444" if d == "Increases Risk" else "#44aa44"
+            for d in importance_df["Direction"]
+        ]
 
-    # factor breakdown table
-    st.subheader("Factor Breakdown")
-    full_importance_df = pd.DataFrame({
-        "Factor": [feature_labels.get(f, f) for f in features],
-        "Importance Score": importances.round(4)
-    }).sort_values("Importance Score", ascending=False).head(10)
+        fig, ax = plt.subplots(figsize=(10, 6))
+        ax.barh(
+            importance_df["Feature"],
+            importance_df["SHAP Value"],
+            color=colors
+        )
+        ax.set_xlabel("Impact on Default Risk (|SHAP Value|)")
+        ax.set_title("Key Factors Driving This Decision")
 
-    st.dataframe(full_importance_df, hide_index=True)
+        legend_elements = [
+            Patch(facecolor="#ff4444", label="Increases Risk"),
+            Patch(facecolor="#44aa44", label="Reduces Risk")
+        ]
+        ax.legend(handles=legend_elements, loc="lower right")
+
+        plt.tight_layout()
+        st.pyplot(fig)
+        plt.close(fig)
+
+        st.subheader("Factor Breakdown")
+        shap_df = pd.DataFrame({
+            "Factor": [feature_labels.get(f, f) for f in features],
+            "Impact on Risk": np.round(sv, 3),
+            "Direction": [
+                "🔴 Increases Risk" if x > 0
+                else "🟢 Reduces Risk"
+                for x in sv
+            ]
+        }).sort_values(
+            "Impact on Risk", key=abs, ascending=False
+        ).head(10)
+
+        st.dataframe(shap_df, hide_index=True)
+
+    except Exception as e:
+        st.warning(f"Explanation could not be generated: {str(e)}")
 
 else:
     st.info(
