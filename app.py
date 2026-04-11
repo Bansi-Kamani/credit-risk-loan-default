@@ -1,9 +1,9 @@
 import streamlit as st
+import streamlit.components.v1 as components
 import pandas as pd
 import numpy as np
 import joblib
 import shap
-from streamlit_shap import st_shap
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -14,6 +14,11 @@ st.set_page_config(
     layout="wide"
 )
 
+# custom shap renderer using components
+def st_shap(plot, height=None):
+    shap_html = f"<head>{shap.getjs()}</head><body>{plot.html()}</body>"
+    components.html(shap_html, height=height)
+
 @st.cache_resource
 def load_model():
     return joblib.load("credit_risk_model.joblib")
@@ -22,12 +27,12 @@ def load_model():
 def load_explainer():
     return joblib.load("shap_explainer.joblib")
 
-components = load_model()
+components_data = load_model()
 explainer = load_explainer()
-model = components["model"]
-features = components["features"]
-threshold = components["threshold"]
-performance = components["performance"]
+model = components_data["model"]
+features = components_data["features"]
+threshold = components_data["threshold"]
+performance = components_data["performance"]
 
 st.title("🏦 Credit Risk Scoring Dashboard")
 st.markdown("*Powered by XGBoost with SHAP Explainability*")
@@ -174,35 +179,27 @@ if st.sidebar.button("Assess Default Risk"):
     )
 
     try:
-        # get shap values using pre-built explainer
-        shap_values = explainer(input_data)
+        shap_values = explainer.shap_values(input_data)
 
-        # rename features to human readable labels
-        input_display = input_data.rename(
-            columns=feature_labels
-        )
-
-        # waterfall plot — shows individual applicant decision
+        # force plot - changes per applicant ✅
         st_shap(
-            shap.plots.waterfall(shap_values[0]),
-            height=400
+            shap.force_plot(
+                explainer.expected_value,
+                shap_values[0],
+                input_data.rename(columns=feature_labels).iloc[0]
+            ),
+            height=200
         )
 
         # factor breakdown table
         st.subheader("Factor Breakdown")
-
-        if hasattr(shap_values, 'values'):
-            sv = shap_values.values[0]
-        else:
-            sv = shap_values[0]
-
         shap_df = pd.DataFrame({
             "Factor": [feature_labels.get(f, f) for f in features],
-            "Impact on Risk": np.round(sv, 3),
+            "Impact on Risk": np.round(shap_values[0], 3),
             "Direction": [
                 "🔴 Increases Risk" if x > 0
                 else "🟢 Reduces Risk"
-                for x in sv
+                for x in shap_values[0]
             ]
         }).sort_values(
             "Impact on Risk", key=abs, ascending=False
