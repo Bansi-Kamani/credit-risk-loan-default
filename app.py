@@ -139,38 +139,49 @@ if st.sidebar.button("Assess Default Risk"):
         "The chart below shows which factors most influenced "
         "the risk assessment for this applicant."
     )
-    
-    try:        
+           
+    try:
+        
         explainer = shap.TreeExplainer(model)
         shap_values = explainer.shap_values(input_data)
     
-        # use bar chart of shap values manually
-        # avoids utf-8 encoding issue with shap plots
-        shap_series = pd.Series(
-            np.abs(shap_values[0]),
-            index=features
-        ).sort_values(ascending=True).tail(10)
-
+        # manual bar chart instead of shap.summary_plot
+        # avoids utf-8 encoding issue
+        feature_importance = pd.DataFrame({
+            'Feature': [feature_labels.get(f, f) for f in features],
+            'SHAP Value': np.abs(shap_values[0]),
+            'Direction': ['Increases Risk' if v > 0 
+                         else 'Reduces Risk' 
+                         for v in shap_values[0]]
+        }).sort_values('SHAP Value', ascending=True).tail(10)
+    
+        colors = ['#ff4444' if d == 'Increases Risk' 
+                  else '#44aa44' 
+                  for d in feature_importance['Direction']]
+    
         fig, ax = plt.subplots(figsize=(10, 6))
-        colors = [
-            'red' if v > 0 else 'blue' 
-            for v in shap_values[0][
-                [features.index(f) for f in shap_series.index]
-            ]
-        ]
-        shap_series.plot(
-            kind='barh',
-            ax=ax,
+        bars = ax.barh(
+            feature_importance['Feature'],
+            feature_importance['SHAP Value'],
             color=colors
         )
-        ax.set_xlabel('Mean |SHAP Value|')
-        ax.set_title('Feature Importance for This Applicant')
+        ax.set_xlabel('Impact on Default Risk (|SHAP Value|)')
+        ax.set_title('Key Factors Driving This Decision')
+    
+        # add legend
+        from matplotlib.patches import Patch
+        legend_elements = [
+            Patch(facecolor='#ff4444', label='Increases Risk'),
+            Patch(facecolor='#44aa44', label='Reduces Risk')
+        ]
+        ax.legend(handles=legend_elements, loc='lower right')
+    
         plt.tight_layout()
         st.pyplot(fig)
         plt.close(fig)
-
+    
     except Exception as e:
-        st.warning(f"SHAP plot could not be generated: {str(e)}")    
+        st.warning(f"SHAP plot could not be generated: {str(e)}")  
 
     st.subheader("Factor Breakdown")
 
