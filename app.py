@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -7,6 +6,7 @@ import shap
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
 
 st.set_page_config(
     page_title="Credit Risk Dashboard",
@@ -88,6 +88,19 @@ days_employed_model = -abs(days_employed * 365)
 days_birth_model = -abs(age * 365)
 recent_credit_model = -abs(months_since_last_loan * 30)
 
+feature_labels = {
+    "EXT_SOURCE_2": "External Credit Score 2",
+    "EXT_SOURCE_3": "External Credit Score 3",
+    "DAYS_EMPLOYED": "Years with Current Employer",
+    "DAYS_BIRTH": "Applicant Age",
+    "AMT_CREDIT": "Loan Amount Requested",
+    "AMT_ANNUITY": "Monthly Loan Repayment",
+    "AMT_GOODS_PRICE": "Value of Goods Being Purchased",
+    "debt_to_credit_ratio": "Current Debt as % of Total Credit",
+    "active_loans": "Active Loans at Other Banks",
+    "recent_credit": "Months Since Last Loan Application"
+}
+
 if st.sidebar.button("Assess Default Risk"):
 
     input_data = pd.DataFrame(
@@ -139,69 +152,51 @@ if st.sidebar.button("Assess Default Risk"):
         "The chart below shows which factors most influenced "
         "the risk assessment for this applicant."
     )
-           
+
     try:
-        
         explainer = shap.TreeExplainer(model)
         shap_values = explainer.shap_values(input_data)
-    
-        # manual bar chart instead of shap.summary_plot
-        # avoids utf-8 encoding issue
+
+        # manual bar chart - avoids utf-8 encoding issue
+        # with shap.summary_plot
         feature_importance = pd.DataFrame({
-            'Feature': [feature_labels.get(f, f) for f in features],
-            'SHAP Value': np.abs(shap_values[0]),
-            'Direction': ['Increases Risk' if v > 0 
-                         else 'Reduces Risk' 
-                         for v in shap_values[0]]
-        }).sort_values('SHAP Value', ascending=True).tail(10)
-    
-        colors = ['#ff4444' if d == 'Increases Risk' 
-                  else '#44aa44' 
-                  for d in feature_importance['Direction']]
-    
+            "Feature": [feature_labels.get(f, f) for f in features],
+            "SHAP Value": np.abs(shap_values[0]),
+            "Direction": [
+                "Increases Risk" if v > 0 else "Reduces Risk"
+                for v in shap_values[0]
+            ]
+        }).sort_values("SHAP Value", ascending=True).tail(10)
+
+        colors = [
+            "#ff4444" if d == "Increases Risk" else "#44aa44"
+            for d in feature_importance["Direction"]
+        ]
+
         fig, ax = plt.subplots(figsize=(10, 6))
-        bars = ax.barh(
-            feature_importance['Feature'],
-            feature_importance['SHAP Value'],
+        ax.barh(
+            feature_importance["Feature"],
+            feature_importance["SHAP Value"],
             color=colors
         )
-        ax.set_xlabel('Impact on Default Risk (|SHAP Value|)')
-        ax.set_title('Key Factors Driving This Decision')
-    
-        # add legend
-        from matplotlib.patches import Patch
+        ax.set_xlabel("Impact on Default Risk (|SHAP Value|)")
+        ax.set_title("Key Factors Driving This Decision")
+
         legend_elements = [
-            Patch(facecolor='#ff4444', label='Increases Risk'),
-            Patch(facecolor='#44aa44', label='Reduces Risk')
+            Patch(facecolor="#ff4444", label="Increases Risk"),
+            Patch(facecolor="#44aa44", label="Reduces Risk")
         ]
-        ax.legend(handles=legend_elements, loc='lower right')
-    
+        ax.legend(handles=legend_elements, loc="lower right")
+
         plt.tight_layout()
         st.pyplot(fig)
         plt.close(fig)
-    
-    except Exception as e:
-        st.warning(f"SHAP plot could not be generated: {str(e)}")  
 
-    st.subheader("Factor Breakdown")
-
-    feature_labels = {
-        "EXT_SOURCE_2": "External Credit Score 2",
-        "EXT_SOURCE_3": "External Credit Score 3",
-        "DAYS_EMPLOYED": "Years with Current Employer",
-        "DAYS_BIRTH": "Applicant Age",
-        "AMT_CREDIT": "Loan Amount Requested",
-        "AMT_ANNUITY": "Monthly Loan Repayment",
-        "AMT_GOODS_PRICE": "Value of Goods Being Purchased",
-        "debt_to_credit_ratio": "Current Debt as % of Total Credit",
-        "active_loans": "Active Loans at Other Banks",
-        "recent_credit": "Months Since Last Loan Application"
-    }
-
-    try:
+        # factor breakdown table
+        st.subheader("Factor Breakdown")
         shap_df = pd.DataFrame({
             "Factor": [feature_labels.get(f, f) for f in features],
-            "Impact on Risk": shap_values[0],
+            "Impact on Risk": shap_values[0].round(3),
             "Direction": [
                 "🔴 Increases Risk" if x > 0
                 else "🟢 Reduces Risk"
@@ -211,10 +206,10 @@ if st.sidebar.button("Assess Default Risk"):
             "Impact on Risk", key=abs, ascending=False
         ).head(10)
 
-        shap_df["Impact on Risk"] = shap_df["Impact on Risk"].round(3)
         st.dataframe(shap_df, hide_index=True)
-    except:
-        pass
+
+    except Exception as e:
+        st.warning(f"Explanation could not be generated: {str(e)}")
 
 else:
     st.info(
