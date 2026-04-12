@@ -10,7 +10,7 @@ An end-to-end credit risk scoring model built on the Home Credit Default Risk da
 
 ## Live Dashboard
 
-👉 [Try it here](https://huggingface.co/spaces/Bansi-Kamani/credit-risk-dashboard) — enter applicant details and get an instant default probability score with a SHAP breakdown of exactly which factors drove the decision.
+[Try it here](https://huggingface.co/spaces/Bansi-Kamani/credit-risk-dashboard) — enter applicant details and get an instant default probability score with a SHAP breakdown of exactly which factors drove the decision.
 
 ---
 
@@ -72,7 +72,8 @@ The dataset has 307,511 loan applications with a default rate of just 8.1% — w
 [![Target Distribution](charts/target_distribution.png)](https://github.com/Bansi-Kamani/credit-risk-loan-default/blob/main/charts/Loan_repayment_vs_default_distribution.png)
 
 ### Threshold Optimisation
-(https://github.com/Bansi-Kamani/credit-risk-loan-default/blob/main/charts/Red-Blue_SHAP_graph.png)
+<img width="667" height="397" alt="image" src="https://github.com/user-attachments/assets/dc47b4df-ca54-48bd-b5af-2f930d95c6cc" />
+
 
 ### Feature Importance (SHAP)
 [![SHAP Bar](charts/shap_importance.png)](https://github.com/Bansi-Kamani/credit-risk-loan-default/blob/main/charts/SHAP_chart.png)
