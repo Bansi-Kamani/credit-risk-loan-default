@@ -69,7 +69,7 @@ The dataset has 307,511 loan applications with a default rate of just 8.1% — w
 <img width="674" height="491" alt="image" src="https://github.com/user-attachments/assets/bb5f7f9a-ec6e-4cb9-9e66-54e2b65beb59" />
 
 ### Class Imbalance
-[![Target Distribution](charts/target_distribution.png)](https://github.com/Bansi-Kamani/credit-risk-loan-default/blob/main/charts/Loan_repayment_vs_default_distribution.png)
+<img width="668" height="416" alt="image" src="https://github.com/user-attachments/assets/42a05dc0-4802-4f38-bc30-8acd3840d73f" />
 
 ### Threshold Optimisation
 <img width="667" height="397" alt="image" src="https://github.com/user-attachments/assets/dc47b4df-ca54-48bd-b5af-2f930d95c6cc" />
