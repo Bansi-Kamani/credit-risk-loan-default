@@ -78,7 +78,7 @@ The dataset has 307,511 loan applications with a default rate of just 8.1% — w
 <img width="789" height="921" alt="image" src="https://github.com/user-attachments/assets/9da0ef09-7002-4add-8ec4-299e5d9e1fc9" />
 
 ### Impact Direction (SHAP)
-[![SHAP Detailed](charts/shap_detailed.png)](https://github.com/Bansi-Kamani/credit-risk-loan-default/blob/main/charts/Red-Blue_SHAP_graph.png)
+<img width="788" height="931" alt="image" src="https://github.com/user-attachments/assets/46bf9445-6b53-4301-9090-8c3950c84cbb" />
 
 ---
 
