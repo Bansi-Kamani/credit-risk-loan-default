@@ -72,7 +72,7 @@ The dataset has 307,511 loan applications with a default rate of just 8.1% — w
 [![Target Distribution](charts/target_distribution.png)](https://github.com/Bansi-Kamani/credit-risk-loan-default/blob/main/charts/Loan_repayment_vs_default_distribution.png)
 
 ### Threshold Optimisation
-[![Threshold](charts/threshold_optimisation.png)](https://github.com/Bansi-Kamani/credit-risk-loan-default/blob/main/charts/Precision_recall_threshold%20trade%20off.png)
+(https://github.com/Bansi-Kamani/credit-risk-loan-default/blob/main/charts/Red-Blue_SHAP_graph.png)
 
 ### Feature Importance (SHAP)
 [![SHAP Bar](charts/shap_importance.png)](https://github.com/Bansi-Kamani/credit-risk-loan-default/blob/main/charts/SHAP_chart.png)
