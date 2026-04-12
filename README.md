@@ -66,19 +66,19 @@ The dataset has 307,511 loan applications with a default rate of just 8.1% — w
 | Train/Test Gap | -0.0033 | 0.0070 |
 
 ### ROC Curve — Model Comparison
-![ROC Curve](charts/roc_curve.png)
+[![ROC Curve](charts/roc_curve.png)](https://github.com/Bansi-Kamani/credit-risk-loan-default/blob/main/charts/ROC_Curve_model_comparison.png)
 
 ### Class Imbalance
-![Target Distribution](charts/target_distribution.png)
+[![Target Distribution](charts/target_distribution.png)](https://github.com/Bansi-Kamani/credit-risk-loan-default/blob/main/charts/Loan_repayment_vs_default_distribution.png)
 
 ### Threshold Optimisation
-![Threshold](charts/threshold_optimisation.png)
+[![Threshold](charts/threshold_optimisation.png)](https://github.com/Bansi-Kamani/credit-risk-loan-default/blob/main/charts/Precision_recall_threshold%20trade%20off.png)
 
 ### Feature Importance (SHAP)
-![SHAP Bar](charts/shap_importance.png)
+[![SHAP Bar](charts/shap_importance.png)](https://github.com/Bansi-Kamani/credit-risk-loan-default/blob/main/charts/SHAP_chart.png)
 
 ### Impact Direction (SHAP)
-![SHAP Detailed](charts/shap_detailed.png)
+[![SHAP Detailed](charts/shap_detailed.png)](https://github.com/Bansi-Kamani/credit-risk-loan-default/blob/main/charts/Red-Blue_SHAP_graph.png)
 
 ---
 
