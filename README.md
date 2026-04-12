@@ -1,14 +1,16 @@
 # Credit Risk & Loan Default Prediction
 
-A end-to-end credit risk scoring model built on the Home Credit Default Risk dataset — predicting the probability that a loan applicant will default, with a live interactive dashboard for real-time scoring.
+An end-to-end credit risk scoring model built on the Home Credit Default Risk dataset — predicting the probability that a loan applicant will default, with a live interactive dashboard for real-time scoring and SHAP-based explainability.
 
-[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://credit-risk-loan-default-checkyourriskofhomeloandefault.streamlit.app)
+[![Gradio](https://img.shields.io/badge/Live-Dashboard-blue?style=flat&logo=huggingface)](https://huggingface.co/spaces/Bansi-Kamani/credit-risk-dashboard)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-blue?style=flat&logo=linkedin)](https://www.linkedin.com/in/bansikamani/)
+[![GitHub](https://img.shields.io/badge/GitHub-Follow-black?style=flat&logo=github)](https://github.com/Bansi-Kamani)
 
 ---
 
 ## Live Dashboard
 
-👉 [Try it here](https://credit-risk-loan-default-checkyourriskofhomeloandefault.streamlit.app) — enter applicant details and get an instant default probability score with a breakdown of exactly which factors drove the decision.
+👉 [Try it here](https://huggingface.co/spaces/Bansi-Kamani/credit-risk-dashboard) — enter applicant details and get an instant default probability score with a SHAP breakdown of exactly which factors drove the decision.
 
 ---
 
@@ -20,21 +22,37 @@ The dataset has 307,511 loan applications with a default rate of just 8.1% — w
 
 ---
 
-## What I Did
+## What I Built
 
-**Data cleaning** — 67 columns had missing values. Columns with more than 50% missing were dropped. Numerical columns were imputed with median (more robust than mean for skewed financial data), and categorical columns got an 'Unknown' category rather than the mode — because in credit risk, missing data often isn't random. Someone not disclosing their occupation is different from someone who listed "Laborer."
+### Data Cleaning & Feature Engineering
+- 67 columns had missing values — dropped columns above 50% missing, imputed numerical with median and categorical with 'Unknown'
+- Investigated `DAYS_EMPLOYED = 365,243` — found 55,374 anomalous rows representing retirees/self-employed with a lower default rate (5.4% vs 8.7%). Created a binary flag to preserve this signal rather than discarding the rows
+- Applied Winsorisation to cap outliers on continuous features
+- Engineered bureau features: `debt_to_credit_ratio`, `active_loan_ratio`, `credit_history_length`
 
-**Outlier investigation** — found that 55,374 rows had DAYS_EMPLOYED = 365,243, which is physically impossible. Rather than dropping them, I investigated and found these applicants actually had a lower default rate (5.4%) than normal employees (8.7%) — suggesting retirees or self-employed individuals with stable income. Created a binary flag to preserve this signal instead of discarding it.
+### Feature Selection — WoE & IV
+- Calculated Weight of Evidence (WoE) and Information Value (IV) for all features
+- Selected features with IV between 0.02 and 0.5
+- Excluded `CODE_GENDER` — legally prohibited in credit decisioning regardless of predictive power
+- Excluded `NAME_FAMILY_STATUS` — proxy discrimination risk
+- Removed `REGION_RATING_CLIENT` — 0.95 correlation with `REGION_RATING_CLIENT_W_CITY`
 
-**Feature selection** — used Weight of Evidence (WoE) and Information Value (IV) to objectively select predictive features. Excluded gender despite its IV being within the acceptable range — using gender in credit decisions is legally prohibited. Also excluded family status as a proxy discrimination risk, since income variables already capture the underlying financial signal.
+### Modelling
+- Built Logistic Regression as baseline (industry standard scorecard approach)
+- Built XGBoost as champion model — captures non-linear relationships
+- Applied regularisation (`max_depth=4`, `reg_alpha=0.1`, `reg_lambda=5`) to reduce train/test gap from 0.06 to 0.007
+- Used `scale_pos_weight` to handle 8.1% class imbalance
+- Integrated 7 credit bureau features — improved AUC by +0.003
 
-**Bureau data** — aggregated previous loan history from credit bureaus, engineered ratios like debt-to-credit ratio and active loan ratio, and selected 7 bureau features through IV analysis. Raw aggregations like total debt had near-zero IV — the ratios were far more informative.
+### Threshold Optimisation
+- Optimised classification threshold using a business cost function
+- Missing a defaulter costs 5× more than a false alarm
+- Optimal threshold: 0.65 (vs default 0.5) — improves precision from 16% to 24%
 
-**Modelling** — built Logistic Regression as a baseline (the traditional credit scorecard approach) and XGBoost as the champion model. XGBoost captures non-linear relationships that Logistic Regression assumes away — for example the relationship between income and default risk isn't linear. Applied regularisation to bring the train/test gap from 0.06 down to 0.007.
-
-**Threshold optimisation** — rather than using the default 0.5 threshold, optimised using a business cost function where missing a real defaulter costs 5× more than a false alarm. Optimal threshold came out at 0.65.
-
-**Explainability** — used SHAP to show exactly why each applicant got their score. The external credit scores dominate — which also flags a model risk concern around third-party data dependency.
+### Explainability
+- Used SHAP TreeExplainer for individual applicant explanations
+- External Credit Scores dominate — flags third-party data concentration risk
+- Dashboard shows per-applicant SHAP chart that changes with each input
 
 ---
 
@@ -42,12 +60,12 @@ The dataset has 307,511 loan applications with a default rate of just 8.1% — w
 
 | | Logistic Regression | XGBoost |
 |---|---|---|
-| AUC | 0.7412 | 0.7459 |
-| Gini | 0.4824 | 0.4917 |
-| KS | 0.3521 | 0.3642 |
+| AUC | 0.7412 | **0.7459** |
+| Gini | 0.4824 | **0.4917** |
+| KS | 0.3521 | **0.3642** |
 | Train/Test Gap | -0.0033 | 0.0070 |
 
-### ROC Curve
+### ROC Curve — Model Comparison
 ![ROC Curve](charts/roc_curve.png)
 
 ### Class Imbalance
@@ -64,42 +82,39 @@ The dataset has 307,511 loan applications with a default rate of just 8.1% — w
 
 ---
 
-## A Few Things Worth Noting
+## Model Governance Notes
 
-The external credit scores (EXT_SOURCE_2 and EXT_SOURCE_3) dominate the model by a significant margin. This is both good and concerning — good because they're strong predictors, concerning because it creates concentration risk around third-party data. If either bureau becomes unavailable or degrades in quality, model performance would drop significantly.
-
-The 0.65 threshold was chosen based on a 5:1 cost assumption — missing a defaulter costs 5× more than rejecting a good applicant. In practice this ratio should be calibrated using actual loss data from the business, not assumed.
-
-Gender was excluded despite having a statistically valid IV of 0.039. Statistical validity doesn't override legal and ethical constraints — this is a core principle of responsible model development.
+- Protected characteristics excluded — gender and family status removed regardless of IV
+- Data leakage prevention — WoE maps and scaler fitted on training data only
+- Documented assumptions — every imputation, encoding and threshold decision justified
+- Concentration risk flagged — heavy reliance on EXT_SOURCE scores noted as third-party dependency risk
+- Threshold as business decision — cost ratio explicitly stated and open to challenge
 
 ---
 
-## Running It
+## Data
+
+The dataset is publicly available on Kaggle:
+👉 [Home Credit Default Risk](https://www.kaggle.com/competitions/home-credit-default-risk/data)
+
+Download `application_train.csv` and `bureau.csv` and place in the root folder before running the notebook.
+
+---
+
+## Running Locally
 
 ```bash
 git clone https://github.com/Bansi-Kamani/credit-risk-loan-default.git
 cd credit-risk-loan-default
 pip install -r requirements.txt
-streamlit run app.py
+python app.py
 ```
 
 ---
 
 ## Built With
 
-- Python, XGBoost, scikit-learn
-- SHAP for explainability
-- Streamlit for the dashboard
-- Home Credit Default Risk dataset (Kaggle)
-
----
-
-## Author
-
-**Bansi Kamani**
-
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-blue?style=flat&logo=linkedin)](https://www.linkedin.com/in/bansikamani/)
-[![GitHub](https://img.shields.io/badge/GitHub-Follow-black?style=flat&logo=github)](https://github.com/Bansi-Kamani)
+Python, XGBoost, scikit-learn, SHAP, Gradio, Hugging Face Spaces
 
 ---
 
